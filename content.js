@@ -253,8 +253,6 @@
     #qpm-paper .qpm-btn.primary { background: #1a1a1e; color: #fff; }
     #qpm-paper .qpm-page { width: 794px; box-sizing: border-box; margin: 24px auto 64px; padding: 40px 48px 56px;
       background: #fff; box-shadow: 0 2px 14px rgba(0,0,0,.12); }
-    #qpm-paper .qpm-title { margin: 0 0 56px; text-align: center; text-decoration: underline;
-      font: 600 19px/1.3 "Times New Roman", Times, serif; }
     #qpm-paper .qpm-notes { margin: 0 0 48px; }
     #qpm-paper .qpm-notes b { display: block; }
     #qpm-paper .qpm-subject { margin: 0 0 6px; text-align: center; font-size: 26px; font-weight: 700; }
@@ -399,7 +397,6 @@
         <button class="qpm-btn" data-act="close">Close</button>
       </div>
       <article class="qpm-page">
-        <h1 class="qpm-title" contenteditable="true" spellcheck="false">Indian Institute of Technology, Madras - BS in Data Science and Applications</h1>
         <div class="qpm-notes">
           <b>Notations :</b>
           <div>1.Options shown in <span style="color:#3a8f2a">green</span> color and with <span style="color:#3a8f2a">✔</span> icon are correct.</div>
