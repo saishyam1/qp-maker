@@ -12,7 +12,7 @@ I made this for my juniors, who asked for it. I thought it could help.
 - Adds a **Correct Answer :** line for multiple-choice questions, and **Possible Answers :** for short-answer questions.
 - Leaves out anything about you: roll number, exam code, "Your answer", scores, results and remarks.
 - **Show answers** hides the answer key, for a blank practice paper. **Show IDs** hides the question and option IDs.
-- **Print / Save PDF** prints only the paper, on A4. Turn on "Background graphics" so the colours print.
+- **Download PDF** saves the paper named after the subject, e.g. `Computer Networks.pdf`. **Print** prints only the paper, on A4. In both cases, turn on "Background graphics" so the colours show.
 
 It never changes the score checker page itself.
 
@@ -38,7 +38,7 @@ It never changes the score checker page itself.
 
    <img src="docs/popup.png" alt="QP Maker toolbar popup with the Make question paper button" width="520">
 
-3. Check the paper, then click **Print / Save PDF**.
+3. Check the paper, then click **Download PDF**. In Chrome's dialog, choose **Save as PDF** as the destination; Chrome remembers it next time. The file name is already set to the subject. You can click the subject on the paper to change it first.
 
 ## Notes
 

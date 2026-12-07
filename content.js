@@ -367,6 +367,18 @@
     return sec;
   };
 
+  // Chrome names the saved PDF after the page title, so use the subject
+  // ("Computer Networks.pdf") while the print dialog is open.
+  const printAs = (name) => {
+    const safe = norm(name).replace(/[\\/:*?"<>|]+/g, "-") || "Question Paper";
+    const old = document.title;
+    document.title = safe;
+    const restore = () => { document.title = old; window.removeEventListener("afterprint", restore); };
+    window.addEventListener("afterprint", restore);
+    window.print();
+    setTimeout(restore, 1000); // in case afterprint doesn't fire
+  };
+
   const open = () => {
     const table = findTable();
     if (!table) {
@@ -393,7 +405,8 @@
         <span class="qpm-warn" hidden></span>
         <label><input type="checkbox" data-act="answers" checked> Show answers</label>
         <label><input type="checkbox" data-act="ids" checked> Show IDs</label>
-        <button class="qpm-btn primary" data-act="print">Print / Save PDF</button>
+        <button class="qpm-btn" data-act="print">Print</button>
+        <button class="qpm-btn primary" data-act="download">Download PDF</button>
         <button class="qpm-btn" data-act="close">Close</button>
       </div>
       <article class="qpm-page">
@@ -428,7 +441,7 @@
 
     wrap.addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
-      if (act === "print") window.print();
+      if (act === "print" || act === "download") printAs($(".qpm-subject", wrap).textContent);
       else if (act === "close") close();
     });
     wrap.addEventListener("change", (e) => {
