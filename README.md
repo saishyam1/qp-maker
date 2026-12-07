@@ -30,9 +30,13 @@ It never changes the score checker page itself.
 
    <img src="docs/score-checker.png" alt="Score checker page with the QP Maker icon in the toolbar" width="620">
 
-2. Click the **Question paper** button at the bottom right. The toolbar popup also has a **Make question paper** button.
+2. Click the **Question paper** button at the bottom right.
 
    <img src="docs/question-paper-button.png" alt="Question paper button on the score checker page" width="620">
+
+   Or click the QP Maker icon in the toolbar and choose **Make question paper**. The popup also lets you hide the on-page button.
+
+   <img src="docs/popup.png" alt="QP Maker toolbar popup with the Make question paper button" width="520">
 
 3. Check the paper, then click **Print / Save PDF**.
 
