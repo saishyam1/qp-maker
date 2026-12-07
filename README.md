@@ -18,10 +18,23 @@ It never changes the score checker page itself.
 
 ## Install
 
-1. Download or clone this repo.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and select the folder.
-4. Open (or refresh) your score checker page and click **Question paper**. The toolbar popup also has a **Make question paper** button.
+1. Download or clone this repo. To download it, click **Code → Download ZIP**, then unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and select the `qp-maker` folder. QP Maker should now appear in your list:
+
+   <img src="docs/extensions-page.png" alt="chrome://extensions with Developer mode on and QP Maker loaded" width="520">
+
+## Use
+
+1. Open (or refresh) your score checker's Question-Wise Response page. The QP Maker icon appears in the toolbar:
+
+   <img src="docs/score-checker.png" alt="Score checker page with the QP Maker icon in the toolbar" width="620">
+
+2. Click the **Question paper** button at the bottom right. The toolbar popup also has a **Make question paper** button.
+
+   <img src="docs/question-paper-button.png" alt="Question paper button on the score checker page" width="620">
+
+3. Check the paper, then click **Print / Save PDF**.
 
 ## Notes
 
