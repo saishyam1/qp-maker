@@ -41,6 +41,8 @@ It never changes the score checker page itself.
 
 3. Check the paper, then click **Download PDF**. The file is saved to your Downloads folder, named after the subject. To use a different name, click the subject on the paper and edit it first.
 
+   <img src="docs/question-paper.png" alt="The finished question paper with the Download PDF button" width="680">
+
 ## Notes
 
 - The paper is built from what the score checker shows. If it doesn't mark which option is correct for a question, that question's answer line says "not shown on the score page".
