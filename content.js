@@ -369,14 +369,39 @@
 
   // Chrome names the saved PDF after the page title, so use the subject
   // ("Computer Networks.pdf") while the print dialog is open.
+  const fileName = (name) => norm(name).replace(/[\\/:*?"<>|~]+/g, "-").replace(/^\.+/, "") || "Question Paper";
   const printAs = (name) => {
-    const safe = norm(name).replace(/[\\/:*?"<>|]+/g, "-") || "Question Paper";
     const old = document.title;
-    document.title = safe;
+    document.title = fileName(name);
     const restore = () => { document.title = old; window.removeEventListener("afterprint", restore); };
-    window.addEventListener("afterprint", restore);
+    window.addEventListener("afterprint", restore); // fires when the dialog closes
     window.print();
-    setTimeout(restore, 1000); // in case afterprint doesn't fire
+  };
+
+  // Download PDF: the background worker renders and saves "<Subject>.pdf"
+  // directly. If that isn't possible (e.g. DevTools is open on this tab),
+  // fall back to the print dialog with the file name pre-filled.
+  const download = (btn, name) => {
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Saving…";
+    const done = (ok) => {
+      btn.disabled = false;
+      btn.textContent = ok ? "Saved ✓" : label;
+      if (ok) setTimeout(() => (btn.textContent = label), 2000);
+      else printAs(name);
+    };
+    try {
+      chrome.runtime.sendMessage({ type: "qpm-download", name: fileName(name) }, (res) => {
+        if (chrome.runtime.lastError || !res?.ok) {
+          console.warn("[QP Maker] direct download failed:", chrome.runtime.lastError?.message || res?.error);
+          done(false);
+        } else done(true);
+      });
+    } catch (e) {
+      console.warn("[QP Maker] direct download failed:", e);
+      done(false);
+    }
   };
 
   const open = () => {
@@ -441,7 +466,9 @@
 
     wrap.addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
-      if (act === "print" || act === "download") printAs($(".qpm-subject", wrap).textContent);
+      const name = $(".qpm-subject", wrap).textContent;
+      if (act === "print") printAs(name);
+      else if (act === "download") download(e.target.closest("[data-act]"), name);
       else if (act === "close") close();
     });
     wrap.addEventListener("change", (e) => {

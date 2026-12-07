@@ -1,14 +1,26 @@
 {
   "manifest_version": 3,
   "name": "QP Maker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Turn your score checker question-wise response into a question paper with the answer key.",
-  "permissions": ["scripting", "activeTab", "storage"],
-  "host_permissions": ["https://*.run.app/view_score*"],
+  "permissions": [
+    "scripting",
+    "activeTab",
+    "storage",
+    "debugger",
+    "downloads"
+  ],
+  "host_permissions": [
+    "https://*.run.app/view_score*"
+  ],
   "content_scripts": [
     {
-      "matches": ["https://*.run.app/view_score*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://*.run.app/view_score*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
@@ -27,5 +39,8 @@
     "32": "icons/icon-32.png",
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
   }
 }

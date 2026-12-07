@@ -12,7 +12,8 @@ I made this for my juniors, who asked for it. I thought it could help.
 - Adds a **Correct Answer :** line for multiple-choice questions, and **Possible Answers :** for short-answer questions.
 - Leaves out anything about you: roll number, exam code, "Your answer", scores, results and remarks.
 - **Show answers** hides the answer key, for a blank practice paper. **Show IDs** hides the question and option IDs.
-- **Download PDF** saves the paper named after the subject, e.g. `Computer Networks.pdf`. **Print** prints only the paper, on A4. In both cases, turn on "Background graphics" so the colours show.
+- **Download PDF** saves the paper straight to your Downloads folder, named after the subject, e.g. `Computer Networks.pdf`. No dialog appears, and the colours are kept.
+- **Print** opens Chrome's print dialog for just the paper, on A4. Turn on "Background graphics" so the colours print.
 
 It never changes the score checker page itself.
 
@@ -38,10 +39,11 @@ It never changes the score checker page itself.
 
    <img src="docs/popup.png" alt="QP Maker toolbar popup with the Make question paper button" width="520">
 
-3. Check the paper, then click **Download PDF**. In Chrome's dialog, choose **Save as PDF** as the destination; Chrome remembers it next time. The file name is already set to the subject. You can click the subject on the paper to change it first.
+3. Check the paper, then click **Download PDF**. The file is saved to your Downloads folder, named after the subject. To use a different name, click the subject on the paper and edit it first.
 
 ## Notes
 
 - The paper is built from what the score checker shows. If it doesn't mark which option is correct for a question, that question's answer line says "not shown on the score page".
 - The extension runs only on `score-checker-*.run.app/view_score`.
+- **Download PDF** uses Chrome's built-in PDF engine, which needs the "debugger" permission. While the file is being made, Chrome shows a yellow bar for about a second saying *"QP Maker started debugging this browser"*. This is normal. If DevTools is open on the tab, the button falls back to the print dialog.
 - This is an unofficial tool.
