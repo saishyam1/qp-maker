@@ -1,0 +1,30 @@
+# QP Maker
+
+A Chrome extension that turns your **score checker** Question-Wise Response page into a question paper with the answer key.
+
+I made this for my juniors, who asked for it. I thought it could help.
+
+## What it does
+
+- Adds a **Question paper** button to the score checker's `view_score` page.
+- Lays out each question as **Question Number / Question Id / Question Type**, then **Correct Marks** and **Question Label**, then the question itself with its math and images.
+- Lists the **Options :** with their IDs. Correct options are green with ✔; incorrect ones are red with ✖.
+- Adds a **Correct Answer :** line for multiple-choice questions, and **Possible Answers :** for short-answer questions.
+- Leaves out anything about you: roll number, exam code, "Your answer", scores, results and remarks.
+- **Show answers** hides the answer key, for a blank practice paper. **Show IDs** hides the question and option IDs.
+- **Print / Save PDF** prints only the paper, on A4. Turn on "Background graphics" so the colours print.
+
+It never changes the score checker page itself.
+
+## Install
+
+1. Download or clone this repo.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the folder.
+4. Open (or refresh) your score checker page and click **Question paper**. The toolbar popup also has a **Make question paper** button.
+
+## Notes
+
+- The paper is built from what the score checker shows. If it doesn't mark which option is correct for a question, that question's answer line says "not shown on the score page".
+- The extension runs only on `score-checker-*.run.app/view_score`.
+- This is an unofficial tool.
