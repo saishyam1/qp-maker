@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QP Maker</title>
+<meta name="description" content="Paste your score checker page and get the question paper with the answer key. Runs in your browser; nothing is uploaded.">
+<link rel="icon" href="icons/icon-32.png">
+<style>
+  :root { --ink: #1a1a1e; --muted: #6b6b76; --line: #dcdce2; --bg: #f4f4f6; --ok: #3a8f2a; --bad: #c0331f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 400 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 10px; max-width: 980px; margin: 0 auto; padding: 22px 24px; }
+  header img { width: 28px; height: 28px; }
+  header b { font-size: 17px; margin-right: auto; }
+  header a { color: var(--muted); text-decoration: none; font-size: 14px; }
+  header a:hover { color: var(--ink); }
+  main { max-width: 980px; margin: 0 auto; padding: 36px 24px 48px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+  h1 { margin: 0 0 14px; font-size: clamp(32px, 5vw, 46px); line-height: 1.1; letter-spacing: -0.02em; }
+  .lede { margin: 0 0 26px; color: var(--muted); font-size: 17px; }
+  ol { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  ol li { counter-increment: s; position: relative; padding: 0 0 16px 40px; }
+  ol li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 26px; height: 26px;
+    border-radius: 50%; background: var(--ink); color: #fff; font: 600 13px/26px system-ui, sans-serif; text-align: center; }
+  kbd { display: inline-block; min-width: 1.6em; padding: 0 6px; border: 1px solid var(--line); border-bottom-width: 2px;
+    border-radius: 6px; background: #fff; font: 500 13px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center; }
+  #drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    min-height: 320px; padding: 32px; border: 2px dashed #c4c4cc; border-radius: 20px; background: #fff;
+    text-align: center; outline: none; transition: border-color .15s, background .15s; }
+  #drop:focus-visible, #drop.over { border-color: var(--ink); background: #fafafb; }
+  #drop .big { font-size: 22px; font-weight: 650; }
+  #drop .or { color: var(--muted); font-size: 14px; }
+  .btn { border: 0; border-radius: 10px; padding: 9px 16px; cursor: pointer; background: #e6e6ea; color: var(--ink);
+    font: 500 14px system-ui, sans-serif; }
+  .btn:hover { background: #dcdce2; }
+  .status { min-height: 1.6em; margin: 14px 2px 0; font-size: 14px; }
+  .status.error { color: var(--bad); }
+  .private { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; color: var(--muted); font-size: 14px; }
+  section.more { max-width: 980px; margin: 0 auto; padding: 0 24px 56px; display: grid;
+    grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; font-size: 14px; color: var(--muted); }
+  .card b { display: block; margin-bottom: 4px; color: var(--ink); font-size: 15px; }
+  .card .ok { color: var(--ok); } .card .bad { color: var(--bad); }
+  footer { max-width: 980px; margin: 0 auto; padding: 0 24px 40px; color: var(--muted); font-size: 13px; }
+  footer a { color: inherit; }
+  @media (max-width: 760px) { main, section.more { grid-template-columns: 1fr; } main { gap: 28px; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="icons/icon-48.png" alt="">
+  <b>QP Maker</b>
+  <a href="https://github.com/saishyam1/qp-maker#install">Chrome extension</a>
+  <a href="https://github.com/saishyam1/qp-maker">GitHub</a>
+</header>
+
+<main>
+  <div>
+    <h1>Score checker to question paper.</h1>
+    <p class="lede">Paste your Question-Wise Response page and get a clean question paper with the answer key, ready to save as a PDF.</p>
+    <ol>
+      <li>Open your score checker and go to <b>Question-Wise Response</b> (New UI).</li>
+      <li>Press <kbd class="mod">Ctrl</kbd> + <kbd>A</kbd>, then <kbd class="mod">Ctrl</kbd> + <kbd>C</kbd> to copy the whole page.</li>
+      <li>Come back here and press <kbd class="mod">Ctrl</kbd> + <kbd>V</kbd>.</li>
+    </ol>
+  </div>
+  <div>
+    <div id="drop" tabindex="0" aria-label="Paste the score checker page here">
+      <div class="big">Paste here</div>
+      <div><kbd class="mod">Ctrl</kbd> + <kbd>V</kbd> anywhere on this page</div>
+      <div class="or">or</div>
+      <label class="btn">Open a saved page (.html)<input id="file" type="file" accept=".html,.htm,text/html" hidden></label>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+    <div class="private">🔒 <span>Everything runs in your browser. Your page is never uploaded, and your roll number, answers and scores are left out of the paper.</span></div>
+  </div>
+</main>
+
+<section class="more">
+  <div class="card"><b>The official layout</b>Question Number, Question Id and Type, Correct Marks, the question, then the options with their IDs.</div>
+  <div class="card"><b>Answer key</b>Correct options in <span class="ok">green ✔</span>, incorrect in <span class="bad">red ✖</span>. Turn off <i>Show answers</i> for a blank practice paper.</div>
+  <div class="card"><b>Save as PDF</b>Click <i>Save as PDF</i> and choose “Save as PDF” in the print dialog. The file is named after the subject.</div>
+</section>
+
+<footer>Made for my juniors, who asked for it. This is an unofficial tool.</footer>
+
+<div id="qpm-src" hidden></div>
+<script>window.QPM_WEB = {};</script>
+<script src="content.js"></script>
+<script src="web.js"></script>
+</body>
+</html>

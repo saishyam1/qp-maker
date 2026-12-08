@@ -4,6 +4,18 @@ A Chrome extension that turns your **score checker** Question-Wise Response page
 
 I made this for my juniors, who asked for it. I thought it could help.
 
+## Use it online, no install
+
+**https://saishyam1.github.io/qp-maker/**
+
+1. Open your score checker's Question-Wise Response page (New UI).
+2. Press Ctrl/⌘ + A, then Ctrl/⌘ + C, to copy the whole page.
+3. Open the website and press Ctrl/⌘ + V. The question paper appears. Click **Save as PDF** to keep it.
+
+You can also save the score checker page (Ctrl/⌘ + S) and open the `.html` file on the website. Everything runs in your browser, and nothing is uploaded.
+
+The Chrome extension below does the same thing in one click on the score checker page.
+
 ## What it does
 
 - Adds a **Question paper** button to the score checker's `view_score` page.

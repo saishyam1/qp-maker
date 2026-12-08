@@ -15,7 +15,9 @@
   window.__qpmLoaded = true;
 
   const SCORE_HOST = /^score-checker-[\w.-]+\.run\.app$/i;
-  if (!SCORE_HOST.test(location.hostname)) return;
+  // On the QP Maker website (index.html) the page is pasted in, not opened.
+  const WEB = !!window.QPM_WEB;
+  if (!WEB && !SCORE_HOST.test(location.hostname)) return;
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -35,8 +37,8 @@
     const row = table.tHead?.rows[0] || table.rows[0];
     return row ? [...row.cells].map((c) => norm(c.textContent).toLowerCase()) : [];
   };
-  const findTable = () =>
-    $$("table").find((t) => {
+  const findTable = (root = document) =>
+    $$("table", root).find((t) => {
       const h = headerCells(t);
       return h.includes("question") && h.some((x) => x.startsWith("answer"));
     });
@@ -302,8 +304,10 @@
   };
 
   const close = () => {
-    $("#qpm-paper")?.remove();
+    if (!$("#qpm-paper")) return;
+    $("#qpm-paper").remove();
     document.documentElement.style.overflow = "";
+    if (WEB) window.QPM_WEB.onClose?.();
   };
 
   const el = (tag, cls, text) => {
@@ -382,6 +386,7 @@
   // directly. If that isn't possible (e.g. DevTools is open on this tab),
   // fall back to the print dialog with the file name pre-filled.
   const download = (btn, name) => {
+    if (!globalThis.chrome?.runtime?.sendMessage) return printAs(name); // website
     const label = btn.textContent;
     btn.disabled = true;
     btn.textContent = "Saving…";
@@ -404,9 +409,10 @@
     }
   };
 
-  const open = () => {
-    const table = findTable();
+  const open = (src) => {
+    const table = findTable(src instanceof Node ? src : document);
     if (!table) {
+      if (WEB) return null; // the website shows its own message
       alert("QP Maker couldn't find the question table on this page. Open “Question-Wise Response” (New UI) and try again.");
       return;
     }
@@ -431,7 +437,7 @@
         <label><input type="checkbox" data-act="answers" checked> Show answers</label>
         <label><input type="checkbox" data-act="ids" checked> Show IDs</label>
         <button class="qpm-btn" data-act="print">Print</button>
-        <button class="qpm-btn primary" data-act="download">Download PDF</button>
+        <button class="qpm-btn primary" data-act="download">${WEB ? "Save as PDF" : "Download PDF"}</button>
         <button class="qpm-btn" data-act="close">Close</button>
       </div>
       <article class="qpm-page">
@@ -478,6 +484,7 @@
     });
     document.body.appendChild(wrap);
     document.documentElement.style.overflow = "hidden";
+    return wrap;
   };
 
   window.__qpmOpen = open;
@@ -486,7 +493,7 @@
   }, true);
 
   // ── Floating button (popup toggle "Show button on page") ────────────────
-  let showButton = true;
+  let showButton = !WEB;
   const sync = () => {
     let b = $("#qpm-launch");
     if (!(showButton && findTable())) { b?.remove(); return; }
