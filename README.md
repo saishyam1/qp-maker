@@ -12,7 +12,12 @@ I made this for my juniors, who asked for it. I thought it could help.
 - Adds a **Correct Answer :** line for multiple-choice questions, and **Possible Answers :** for short-answer questions.
 - Leaves out anything about you: roll number, exam code, "Your answer", scores, results and remarks.
 - **Show answers** hides the answer key, for a blank practice paper. **Show IDs** hides the question and option IDs.
-- **Download PDF** saves the paper straight to your Downloads folder, named after the subject, e.g. `Computer Networks.pdf`. No dialog appears, and the colours are kept.
+- Shows the course, exam and term under the subject (e.g. *MS3034 · Quiz 2 · Term 3, 2026*), read from the exam code on the score page. Click it to edit.
+- Has an **Exam Date** field on the first page. The score page doesn't show the date, so click it and type the date. QP Maker remembers it for that exam. Left empty, it doesn't print.
+- Shows comprehension passages the way released papers do: no question number, with **Question Numbers : (20 to 21)** for the questions that use the passage. The score page doesn't say where a passage's questions end, so QP Maker counts up to the next passage or the end of the paper. Click the numbers to fix them if needed.
+- Shows short-answer ranges as **0.79 to 0.83**.
+- Keeps each question on one page where it fits, so options never end up on the next page.
+- **Download PDF** saves the paper straight to your Downloads folder, named after the subject, exam and term, e.g. `Corporate Finance Quiz2 T3_2026.pdf`, or `Corporate Finance Quiz2 T3_2026 (Practice).pdf` with answers hidden. Every page has the paper's name and page number at the bottom. No dialog appears, and the colours are kept.
 - **Print** opens Chrome's print dialog for just the paper, on A4. Turn on "Background graphics" so the colours print.
 
 It never changes the score checker page itself.
@@ -45,7 +50,7 @@ It never changes the score checker page itself.
 
 ## Notes
 
-- The paper is built from what the score checker shows. If it doesn't mark which option is correct for a question, that question's answer line says "not shown on the score page".
+- The paper is built from what the score checker shows. If the New UI doesn't mark which option is correct, QP Maker uses the "Correct Option" column of the Previous UI table. If neither shows it, that question's answer line says "not shown on the score page".
 - The extension runs only on `score-checker-*.run.app/view_score`.
 - **Download PDF** uses Chrome's built-in PDF engine, which needs the "debugger" permission. While the file is being made, Chrome shows a yellow bar for about a second saying *"QP Maker started debugging this browser"*. This is normal. If DevTools is open on the tab, the button falls back to the print dialog.
 - This is an unofficial tool.

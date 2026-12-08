@@ -41,6 +41,29 @@
       return h.includes("question") && h.some((x) => x.startsWith("answer"));
     });
 
+  // A comprehension passage is a row of its own: one wide cell with a
+  // "Comprehension" badge and the passage, and no marks or answer columns.
+  const isPassageRow = (tr) =>
+    tr.classList.contains("qwr-comprehension") ||
+    (tr.cells.length <= 2 && /^comprehension\b/i.test(norm(tr.cells[1]?.textContent)));
+
+  // The "Previous UI" table (hidden or not) lists each question's correct
+  // option IDs. Used when the New UI doesn't mark which option is correct.
+  const previousKey = () => {
+    const key = {};
+    $$("table").forEach((t) => {
+      const h = headerCells(t);
+      const qi = h.indexOf("question id"), ci = h.findIndex((x) => x.startsWith("correct option"));
+      if (qi < 0 || ci < 0) return;
+      [...t.rows].forEach((tr) => {
+        const q = norm(tr.cells[qi]?.textContent);
+        const ids = norm(tr.cells[ci]?.textContent).match(/\d{10,}/g);
+        if (/^\d{6,}$/.test(q) && ids) key[q] = ids;
+      });
+    });
+    return key;
+  };
+
   const readRows = (table) => {
     const h = headerCells(table);
     const col = (pred) => h.findIndex(pred);
@@ -49,22 +72,47 @@
     const ri = col((x) => x.startsWith("result"));
     const si = col((x) => x.startsWith("score"));
     const txt = (tr, i) => (i >= 0 ? norm(tr.cells[i]?.textContent) : "");
+    const key = previousKey();
     return [...table.rows]
       .filter((tr) => tr.cells[qi]?.tagName === "TD")
       .map((tr) => {
+        const qid = (txt(tr, ii).match(/\d{6,}/) || [""])[0];
+        if (isPassageRow(tr)) {
+          const td = tr.cells[qi];
+          return { cell: $(".qwr-passage, .qp-content", td) || td, qid, marks: null,
+            type: "COMPREHENSION", answerIds: [], keyIds: [], resultCorrect: false };
+        }
         const m = txt(tr, mi).match(/([\d.]+)\s*([A-Za-z_]+)?/);
         return {
           cell: tr.cells[qi],
-          qid: (txt(tr, ii).match(/\d{6,}/) || [""])[0],
+          qid,
           marks: m ? +m[1] : null,
           type: (m?.[2] || "").toUpperCase(),
           answerIds: txt(tr, ai).match(/\d{10,}/g) || [],
+          keyIds: key[qid] || [],
           // Answered correctly: the result says so, or full marks were scored.
           resultCorrect: /^(c|correct)\b/i.test(txt(tr, ri)) ||
             (m && +m[1] > 0 && parseFloat(txt(tr, si)) >= +m[1]),
         };
       })
-      .filter((r) => norm(r.cell.textContent));
+      .filter((r) => norm(r.cell.textContent) || r.cell.querySelector?.("img"));
+  };
+
+  // Exam details from the code in the page header, e.g. "26t3-ms3034q2-db2":
+  // 2026, term 3, course MS3034, quiz 2. Only this code is read: the other
+  // code next to it ("26T3Q2S2DS22F…") contains the roll number.
+  const EXAM_NAME = { Q1: "Quiz 1", Q2: "Quiz 2", ET: "End Term", OPPE: "OPPE", OPPE1: "OPPE 1", OPPE2: "OPPE 2" };
+  const examInfo = () => {
+    const m = document.body.textContent.match(/\b(\d{2})t(\d)-([a-z]{2,4}\d{3,5})([a-z]+\d*)-/i);
+    if (!m) return null;
+    const exam = m[4].toUpperCase();
+    return {
+      key: m[0].toLowerCase(),
+      year: 2000 + +m[1],
+      term: +m[2],
+      course: m[3].toUpperCase(),
+      exam: EXAM_NAME[exam] || exam,
+    };
   };
 
   // ── Helpers ─────────────────────────────────────────────────────────────
@@ -163,6 +211,32 @@
     return s;
   };
 
+  // Remove whitespace, <br> and empty blocks from the start and end of `el`.
+  const isBlank = (n) =>
+    (n.nodeType === 3 && !n.nodeValue.trim()) ||
+    (n.nodeType === 1 && (n.tagName === "BR" ||
+      (!norm(n.textContent) && !n.querySelector?.("img, svg, table, canvas, mjx-container, math") &&
+        !/^(IMG|SVG|TABLE|CANVAS|MATH|MJX-CONTAINER)$/i.test(n.tagName))));
+  const trimEdges = (el) => {
+    while (el.firstChild && isBlank(el.firstChild)) el.firstChild.remove();
+    while (el.lastChild && isBlank(el.lastChild)) el.lastChild.remove();
+    const f = el.firstChild, l = el.lastChild;
+    if (f?.nodeType === 3) f.nodeValue = f.nodeValue.replace(/^\s+/, "");
+    if (l?.nodeType === 3) l.nodeValue = l.nodeValue.replace(/\s+$/, "");
+    if (f?.nodeType === 1 && f.tagName !== "IMG") trimEdges(f);
+    if (l?.nodeType === 1 && l !== f && l.tagName !== "IMG") trimEdges(l);
+  };
+
+  // Short-answer keys come as "0.79<sa_ans_sep>0.83": two numbers are an
+  // accepted range ("0.79 to 0.83"); anything else is a list of answers.
+  const formatAccepted = (s) => {
+    const parts = s.split(/\s*<\s*sa_ans_sep\s*>\s*/i).map(norm).filter(Boolean);
+    const num = /^-?\d+(\.\d+)?$/;
+    if (parts.length === 2 && parts.every((p) => num.test(p)) && +parts[0] <= +parts[1])
+      return `${parts[0]} to ${parts[1]}`;
+    return parts.join(", ");
+  };
+
   // ── Build one question (from a clone of its cell) ───────────────────────
   const buildQuestion = (r) => {
     // Which options are correct, read from the live page before cloning.
@@ -198,6 +272,7 @@
       $$("b, strong", row).filter((e) => !inMath(e)).forEach(unwrap);
       const id = takeLeadingId(row);
       let ok = correct ? correct[i] : null;
+      if (ok === null && r.keyIds.length) ok = r.keyIds.includes(id);
       if (ok === null && r.resultCorrect && (r.answerIds.length || chosen.some(Boolean)))
         ok = r.answerIds.includes(id) || chosen[i];
       const body = document.createElement("span");
@@ -219,7 +294,9 @@
     $$("ul, ol, div", root).reverse().forEach((e) => {
       if (!norm(e.textContent) && !e.querySelector("img, svg, table, canvas, mjx-container, math")) e.remove();
     });
-    return { root, opts, accepted };
+    // Blank lines left at the edges (trailing <br>, empty paragraphs).
+    [root, ...opts.map((o) => o.body)].forEach(trimEdges);
+    return { root, opts, accepted: accepted.map(formatAccepted).filter(Boolean) };
   };
 
   // ── Paper view ──────────────────────────────────────────────────────────
@@ -256,6 +333,19 @@
     #qpm-paper .qpm-notes { margin: 0 0 48px; }
     #qpm-paper .qpm-notes b { display: block; }
     #qpm-paper .qpm-subject { margin: 0 0 6px; text-align: center; font-size: 26px; font-weight: 700; }
+    #qpm-paper .qpm-exam { margin: 0 0 18px; text-align: center; font-size: 15px; color: #333; }
+    #qpm-paper .qpm-exam:empty { margin: 0; }
+    #qpm-paper .qpm-date:empty::before { content: attr(data-placeholder); color: #9a9aa3; font-style: italic; }
+    #qpm-paper.qpm-nodate .qpm-daterow { opacity: .7; }
+    @media print { #qpm-paper.qpm-nodate .qpm-daterow { display: none; } }
+    /* Keep each question together on one page where it fits; never leave a
+       heading or "Options :" alone at the bottom of a page. */
+    #qpm-paper .qpm-q { break-inside: avoid; }
+    #qpm-paper .qpm-qline, #qpm-paper .qpm-q > .qpm-bold, #qpm-paper .qpm-q > div:not([class]) { break-after: avoid; }
+    #qpm-paper .qpm-opt, #qpm-paper .qpm-key, #qpm-paper .qpm-stem img { break-inside: avoid; }
+    #qpm-paper .qpm-otext p, #qpm-paper .qpm-otext div { display: inline; margin: 0; }
+    #qpm-paper .qpm-ans .qpm-otext { margin-left: 0; }
+    #qpm-paper .qpm-stem img { vertical-align: middle; }
     #qpm-paper .qpm-kv { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 30px; }
     #qpm-paper .qpm-kv b { font-weight: 700; }
     #qpm-paper [contenteditable]:focus { outline: 2px dashed #b8b8c2; outline-offset: 3px; }
@@ -304,6 +394,7 @@
   const close = () => {
     $("#qpm-paper")?.remove();
     document.documentElement.style.overflow = "";
+    restoreTitle();
   };
 
   const el = (tag, cls, text) => {
@@ -314,10 +405,10 @@
   };
 
   let unknown = 0; // questions whose correct option couldn't be determined
-  const renderQuestion = (r, num) => {
+  const renderQuestion = (r, num, range) => {
     const { root, opts, accepted } = buildQuestion(r);
-    const sec = el("section", "qpm-q");
     const isComp = r.type === "COMPREHENSION";
+    const sec = el("section", "qpm-q" + (isComp ? " qpm-comp" : ""));
 
     const line = el("div", "qpm-qline");
     if (!isComp) line.append(`Question Number : ${num} `);
@@ -327,6 +418,15 @@
     }
     if (r.type) line.append(`Question Type : ${r.type}`);
     sec.append(line);
+    if (isComp && range) {
+      const nums = el("div", "qpm-bold", "Question Numbers : ");
+      const span = el("span", "", range[0] === range[1] ? `(${range[0]})` : `(${range[0]} to ${range[1]})`);
+      span.contentEditable = "true"; // the end is a best guess; let people fix it
+      span.spellcheck = false;
+      span.title = "Click to edit";
+      nums.append(span);
+      sec.append(nums);
+    }
     if (!isComp && r.marks != null) sec.append(el("div", "qpm-bold", `Correct Marks : ${fmt(r.marks)}`));
     if (LABEL[r.type]) sec.append(el("div", "", `Question Label : ${LABEL[r.type]}`));
     sec.append(root);
@@ -363,36 +463,66 @@
       accepted.forEach((a) => key.append(el("div", "", a)));
       sec.append(key);
     }
-    if (isComp) sec.append(el("div", "qpm-bold", "Sub questions"));
     return sec;
   };
 
   // Chrome names the saved PDF after the page title, so use the subject
   // ("Computer Networks.pdf") while the print dialog is open.
   const fileName = (name) => norm(name).replace(/[\\/:*?"<>|~]+/g, "-").replace(/^\.+/, "") || "Question Paper";
+  // "Corporate Finance Quiz2 T3_2026", plus " (Practice)" without answers.
+  let info = null; // exam details for the open paper
+  const paperName = (subject, practice) => {
+    const tag = info ? ` ${info.exam.replace(/\s+/g, "")} T${info.term}_${info.year}` : "";
+    return fileName(norm(subject) + tag + (practice ? " (Practice)" : ""));
+  };
+  // Chrome uses the page title for the PDF's title and the print dialog's
+  // file name, so show the paper's name while it is being made.
+  let oldTitle = null;
+  const titleAs = (name) => {
+    if (oldTitle === null) oldTitle = document.title;
+    document.title = name;
+  };
+  const restoreTitle = () => {
+    if (oldTitle !== null) document.title = oldTitle;
+    oldTitle = null;
+  };
   const printAs = (name) => {
-    const old = document.title;
-    document.title = fileName(name);
-    const restore = () => { document.title = old; window.removeEventListener("afterprint", restore); };
+    titleAs(name);
+    const restore = () => { restoreTitle(); window.removeEventListener("afterprint", restore); };
     window.addEventListener("afterprint", restore); // fires when the dialog closes
     window.print();
   };
+  // Footer on every page of the downloaded PDF: "<name> · Page 2 of 6".
+  const footer = (name) =>
+    `<div style="width:100%;font:8px sans-serif;color:#777;text-align:center;">` +
+    `${name.replace(/[<&>]/g, "")} · Page <span class="pageNumber"></span> of <span class="totalPages"></span></div>`;
+
+  // Wait for the paper's images (they may be lazy-loaded) before making a PDF.
+  const imagesReady = (root) => Promise.race([
+    Promise.all($$("img", root).map((img) => {
+      img.loading = "eager";
+      return img.complete ? null : img.decode().catch(() => {});
+    })),
+    new Promise((r) => setTimeout(r, 8000)),
+  ]);
 
   // Download PDF: the background worker renders and saves "<Subject>.pdf"
   // directly. If that isn't possible (e.g. DevTools is open on this tab),
   // fall back to the print dialog with the file name pre-filled.
-  const download = (btn, name) => {
+  const download = async (btn, name) => {
     const label = btn.textContent;
     btn.disabled = true;
     btn.textContent = "Saving…";
+    await imagesReady($("#qpm-paper"));
+    titleAs(name);
     const done = (ok) => {
       btn.disabled = false;
       btn.textContent = ok ? "Saved ✓" : label;
-      if (ok) setTimeout(() => (btn.textContent = label), 2000);
+      if (ok) { restoreTitle(); setTimeout(() => (btn.textContent = label), 2000); }
       else printAs(name);
     };
     try {
-      chrome.runtime.sendMessage({ type: "qpm-download", name: fileName(name) }, (res) => {
+      chrome.runtime.sendMessage({ type: "qpm-download", name, footer: footer(name) }, (res) => {
         if (chrome.runtime.lastError || !res?.ok) {
           console.warn("[QP Maker] direct download failed:", chrome.runtime.lastError?.message || res?.error);
           done(false);
@@ -421,6 +551,7 @@
     });
     const numbered = rows.filter((r) => r.type !== "COMPREHENSION");
     const total = numbered.reduce((s, r) => s + (r.marks || 0), 0);
+    info = examInfo();
 
     const wrap = el("div");
     wrap.id = "qpm-paper";
@@ -440,22 +571,46 @@
           <div>1.Options shown in <span style="color:#3a8f2a">green</span> color and with <span style="color:#3a8f2a">✔</span> icon are correct.</div>
           <div>2.Options shown in <span style="color:#e0301e">red</span> color and with <span style="color:#e0301e">✖</span> icon are incorrect.</div>
         </div>
-        <h2 class="qpm-subject" contenteditable="true" spellcheck="false"></h2>
+        <h2 class="qpm-subject" contenteditable="true" spellcheck="false" title="Click to edit"></h2>
+        <div class="qpm-exam" contenteditable="true" spellcheck="false" title="Click to edit"></div>
         <div class="qpm-kv">
           <b>Number of Questions :</b><span class="qpm-nq"></span>
           <b>Section Marks :</b><span class="qpm-tm"></span>
+          <b class="qpm-daterow">Exam Date :</b><span class="qpm-daterow"><span class="qpm-date" contenteditable="true"
+            spellcheck="false" data-placeholder="click to add (not on the score page)"></span></span>
         </div>
       </article>`;
     $(".qpm-subject", wrap).textContent = subject || "Question Paper";
+    $(".qpm-exam", wrap).textContent = info
+      ? `${info.course} · ${info.exam} · Term ${info.term}, ${info.year}` : "";
     $(".qpm-nq", wrap).textContent = String(numbered.length);
     $(".qpm-tm", wrap).textContent = fmt(total);
 
+    // The exam date isn't on the score page: remember what was typed, per exam.
+    const date = $(".qpm-date", wrap);
+    const dateKey = info && "examDate:" + info.key;
+    const syncDate = () => wrap.classList.toggle("qpm-nodate", !norm(date.textContent));
+    syncDate();
+    try {
+      if (dateKey && chrome?.storage?.local) {
+        chrome.storage.local.get(dateKey, (v) => { if (v?.[dateKey]) { date.textContent = v[dateKey]; syncDate(); } });
+        date.addEventListener("input", () => {
+          syncDate();
+          chrome.storage.local.set({ [dateKey]: norm(date.textContent) });
+        });
+      } else date.addEventListener("input", syncDate);
+    } catch { date.addEventListener("input", syncDate); }
+
+    // A passage covers the questions after it, up to the next passage or the
+    // end of the paper (the score page doesn't say where a group ends).
     const page = $(".qpm-page", wrap);
     let n = 0;
     unknown = 0;
-    rows.forEach((r) => {
-      const num = r.type === "COMPREHENSION" ? null : ++n;
-      page.append(renderQuestion(r, num));
+    rows.forEach((r, i) => {
+      if (r.type !== "COMPREHENSION") return page.append(renderQuestion(r, ++n));
+      let subs = 0;
+      for (let j = i + 1; j < rows.length && rows[j].type !== "COMPREHENSION"; j++) subs++;
+      page.append(renderQuestion(r, null, subs ? [n + 1, n + subs] : null));
     });
 
     if (unknown) {
@@ -464,11 +619,14 @@
       w.textContent = `No answer key found for ${unknown} question${unknown === 1 ? "" : "s"}`;
     }
 
+    const currentName = () =>
+      paperName($(".qpm-subject", wrap).textContent, wrap.classList.contains("qpm-noanswers"));
+    window.__qpmFileName = currentName; // for testing
+    window.__qpmFooter = () => footer(currentName());
     wrap.addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
-      const name = $(".qpm-subject", wrap).textContent;
-      if (act === "print") printAs(name);
-      else if (act === "download") download(e.target.closest("[data-act]"), name);
+      if (act === "print") printAs(currentName());
+      else if (act === "download") download(e.target.closest("[data-act]"), currentName());
       else if (act === "close") close();
     });
     wrap.addEventListener("change", (e) => {

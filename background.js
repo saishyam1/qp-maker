@@ -4,13 +4,13 @@
 // brief "started debugging this browser" bar.
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.type !== "qpm-download" || !sender.tab?.id) return;
-  savePdf(sender.tab.id, msg.name)
+  savePdf(sender.tab.id, msg.name, msg.footer)
     .then(() => reply({ ok: true }))
     .catch((e) => reply({ ok: false, error: String(e?.message || e) }));
   return true; // reply asynchronously
 });
 
-async function savePdf(tabId, name) {
+async function savePdf(tabId, name, footer) {
   const target = { tabId };
   await chrome.debugger.attach(target, "1.3");
   let data;
@@ -20,6 +20,10 @@ async function savePdf(tabId, name) {
       preferCSSPageSize: true, // A4 and margins from the page's @page rule
       paperWidth: 8.27, // A4 fallback, in inches
       paperHeight: 11.69,
+      // Page numbers in the bottom margin: "<name> · Page 2 of 6".
+      displayHeaderFooter: !!footer,
+      headerTemplate: "<span></span>",
+      footerTemplate: footer || "<span></span>",
     }));
   } finally {
     await chrome.debugger.detach(target).catch(() => {});
