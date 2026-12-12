@@ -157,6 +157,28 @@
     return id;
   };
 
+  // The score page draws formulas as pictures and loads them only as you
+  // scroll. A picture that was never scrolled to may have no address yet (it
+  // waits in data-src) or be marked lazy; load them all now, so they're
+  // there when the paper is saved.
+  const LAZY_SRC = ["data-src", "data-lazy-src", "data-original", "data-url"];
+  const wakeImages = (root) => $$("img", root).forEach((img) => {
+    const real = LAZY_SRC.map((a) => img.getAttribute(a)).find(Boolean);
+    const src = img.getAttribute("src") || "";
+    if (real && (!src || /^data:image\/(gif|svg)/i.test(src) || /placeholder|blank|spacer/i.test(src)))
+      img.setAttribute("src", real);
+    img.removeAttribute("loading");
+  });
+  const imagesReady = (root, ms = 8000) => Promise.race([
+    Promise.all($$("img", root).map((i) => i.complete ? 0 : new Promise((done) => {
+      i.addEventListener("load", done, { once: true });
+      i.addEventListener("error", done, { once: true });
+    }))),
+    new Promise((done) => setTimeout(done, ms)),
+  ]);
+  const brokenImages = (root) =>
+    $$("img", root).filter((i) => !i.getAttribute("src") || i.dataset.qpmBroken).length;
+
   const unwrap = (el) => el.replaceWith(...el.childNodes);
   const span = (cls, text) => {
     const s = document.createElement("span");
@@ -179,6 +201,7 @@
     const root = document.createElement("div");
     root.className = "qpm-stem";
     root.append(...r.cell.cloneNode(true).childNodes);
+    wakeImages(root);
     $$("script, noscript, button, .MathJax_Preview", root).forEach((e) => e.remove());
     $$(ICONS, root).filter((e) => !inMath(e)).forEach((e) => e.remove());
     deepest(root, BADGE_RE).forEach((e) => e.remove());
@@ -430,6 +453,8 @@
 
     const wrap = el("div");
     wrap.id = "qpm-paper";
+    // Note pictures that fail to load (error events reach us in the capture phase).
+    wrap.addEventListener("error", (e) => { if (e.target.tagName === "IMG") e.target.dataset.qpmBroken = "1"; }, true);
     wrap.innerHTML = `
       <div class="qpm-bar">
         <span class="qpm-brand">QP Maker</span>
@@ -464,17 +489,27 @@
       page.append(renderQuestion(r, num));
     });
 
-    if (unknown) {
+    let imagesChecked = false;
+    const warn = () => {
+      const notes = [];
+      if (unknown) notes.push(`No answer key found for ${unknown} question${unknown === 1 ? "" : "s"}`);
+      const bad = imagesChecked ? brokenImages(wrap) : 0;
+      if (bad) notes.push(`${bad} picture${bad === 1 ? "" : "s"} didn't load: scroll to the bottom of the score page, then try again`);
       const w = $(".qpm-warn", wrap);
-      w.hidden = false;
-      w.textContent = `No answer key found for ${unknown} question${unknown === 1 ? "" : "s"}`;
-    }
+      w.hidden = !notes.length;
+      w.textContent = notes.join(" · ");
+    };
+    warn();
+    imagesReady(wrap).then(() => { imagesChecked = true; warn(); });
 
     wrap.addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
       const name = $(".qpm-subject", wrap).textContent;
-      if (act === "print") printAs(name);
-      else if (act === "download") download(e.target.closest("[data-act]"), name);
+      const btn = e.target.closest("[data-act]");
+      // Wait for every picture, so none is missing from the PDF.
+      const ready = () => imagesReady(wrap).then(() => { imagesChecked = true; warn(); });
+      if (act === "print") ready().then(() => printAs(name));
+      else if (act === "download") ready().then(() => download(btn, name));
       else if (act === "close") close();
     });
     wrap.addEventListener("change", (e) => {

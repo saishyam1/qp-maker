@@ -48,9 +48,13 @@
       }
       if (e.tagName === "A") e.removeAttribute("href");
     });
-    // Relative image links in a saved page point at the score checker.
-    if (base) $$("img[src]", doc).forEach((img) => {
-      try { img.src = new URL(img.getAttribute("src"), base).href; } catch {}
+    // Relative image links point at the score checker, including the real
+    // address a not-yet-loaded picture keeps in data-src.
+    if (base) $$("img", doc).forEach((img) => {
+      for (const a of ["src", "data-src", "data-lazy-src", "data-original", "data-url"]) {
+        const v = img.getAttribute(a);
+        if (v && !/^(data|blob):/i.test(v)) try { img.setAttribute(a, new URL(v, base).href); } catch {}
+      }
     });
     return doc.body;
   };
@@ -61,7 +65,11 @@
       return;
     }
     const doc = new DOMParser().parseFromString(html, "text/html");
-    const saved = html.match(/<!--\s*saved from url=\(\d+\)(\S+?)\s*-->/i)?.[1];
+    // Where the page came from: a saved page says so; a copied one still
+    // holds links back to the score checker (e.g. its logout link).
+    const saved = html.match(/<!--\s*saved from url=\(\d+\)(\S+?)\s*-->/i)?.[1] ||
+      $$("a[href], img[src]", doc).map((e) => e.getAttribute("href") || e.getAttribute("src"))
+        .find((u) => /^https:\/\/score-checker-[\w.-]+\.run\.app\//i.test(u || ""));
     const body = clean(doc, saved);
     src.replaceChildren(...body.childNodes);
     const paper = window.__qpmOpen(src);

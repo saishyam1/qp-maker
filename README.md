@@ -9,8 +9,9 @@ I made this for my juniors, who asked for it. I thought it could help.
 **https://saishyam1.github.io/qp-maker/**
 
 1. Open your score checker's Question-Wise Response page (New UI).
-2. Press Ctrl/⌘ + A, then Ctrl/⌘ + C, to copy the whole page.
-3. Open the website and press Ctrl/⌘ + V. The question paper appears. Click **Save as PDF** to keep it.
+2. **Scroll to the bottom** of the page first. The score checker loads formula pictures only as you scroll, so anything you haven't scrolled past would be copied blank.
+3. Press Ctrl/⌘ + A, then Ctrl/⌘ + C, to copy the whole page.
+4. Open the website and press Ctrl/⌘ + V. The question paper appears. Click **Save as PDF** to keep it.
 
 You can also save the score checker page (Ctrl/⌘ + S) and open the `.html` file on the website. Everything runs in your browser, and nothing is uploaded.
 
@@ -57,6 +58,7 @@ It never changes the score checker page itself.
 
 ## Notes
 
+- If the paper's top bar says some pictures didn't load, scroll to the bottom of the score checker page so they all load, then make the paper again.
 - The paper is built from what the score checker shows. If it doesn't mark which option is correct for a question, that question's answer line says "not shown on the score page".
 - The extension runs only on `score-checker-*.run.app/view_score`.
 - **Download PDF** uses Chrome's built-in PDF engine, which needs the "debugger" permission. While the file is being made, Chrome shows a yellow bar for about a second saying *"QP Maker started debugging this browser"*. This is normal. If DevTools is open on the tab, the button falls back to the print dialog.
